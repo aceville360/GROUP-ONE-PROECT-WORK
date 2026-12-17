@@ -1,0 +1,89 @@
+BAIDS 1301 · Group 1 · Part B live demo
+1,000 houses   ·   9 unknowns (intercept + 8 features)
+
+──────────────────────────────────────────────────────────────────
+  TASK 1 — form X'X and X'y, then measure the conditioning
+──────────────────────────────────────────────────────────────────
+X  has shape (1000, 9)          X'X has shape (9, 9)          b has shape (9,)
+condition number of X'X :  kappa = 2.102 × 10⁹
+
+  double precision carries about 16 digits
+  log10(kappa) = 9.3 digits are spent on the conditioning
+  -> only about 6-7 digits of the answer can be trusted
+
+  ...and that is BEFORE the collinearity of sqft and rooms is even considered.
+
+──────────────────────────────────────────────────────────────────
+  TASKS 2 & 3 — three direct solvers, and do their answers agree?
+──────────────────────────────────────────────────────────────────
+method                                           max |difference| vs reference
+Gaussian elimination + partial pivoting                               6.77e-10
+Gaussian elimination, no pivoting                                     5.42e-10
+LU decomposition (P A = L U)                                          2.03e-09
+np.linalg.solve (LAPACK, reference)                                   0.00e+00
+
+  They agree. Note what that does NOT mean:
+    * agreement says all three compute the SAME solution
+    * it does not say that solution is accurate to 15 digits
+
+  The coefficients they agree on:
+    intercept      55551.6050
+    sqft             116.7151
+    rooms           9440.9873
+    age             -829.1000
+    dist_city      -1509.0057
+    crime_rate      -428.4042
+    school_rank    -3264.5671
+    lot_size           1.5948
+    garage          5884.6293
+
+──────────────────────────────────────────────────────────────────
+  TASK 4 — Jacobi and Gauss-Seidel on the raw system
+──────────────────────────────────────────────────────────────────
+Jacobi: watch the residual grow. Spectral radius is 6.78 > 1, so it must diverge.
+ iteration       relative residual
+         1               6.675e+00
+         5               1.410e+04
+        10               2.014e+08
+        15               2.878e+12
+        20               4.111e+16
+        25               5.874e+20
+        30               8.393e+24
+
+  Jacobi never converged. Largest finite residual: 1.8e+141.
+  At iteration 171 it overflowed to infinity — that is divergence,
+  not slow convergence.
+
+Gauss-Seidel: same system, overlapping updates.
+  converged = True   iterations = 2,336   final residual = 9.97e-09
+
+──────────────────────────────────────────────────────────────────
+  TASK 5 — SOR with omega = 1.2
+──────────────────────────────────────────────────────────────────
+  converged = True   iterations = 1,720   final residual = 9.97e-09
+  saving over Gauss-Seidel: 26%
+
+  A quick scan shows omega = 1.2 is not a good choice:
+    omega = 1.0   ->   2,336 iterations
+    omega = 1.2   ->   1,720 iterations
+    omega = 1.4   ->   1,141 iterations
+    omega = 1.6   ->   472 iterations
+    omega = 1.8   ->   1,131 iterations
+
+──────────────────────────────────────────────────────────────────
+  THE TRAP — small residual, large error
+──────────────────────────────────────────────────────────────────
+  Gauss-Seidel reached residual      9.97e-09
+  but its coefficients are wrong by  8.43e-06
+  ratio: the error is 846 times larger than the residual suggests
+
+──────────────────────────────────────────────────────────────────
+  THE FIX — standardise the columns, run the same code again
+──────────────────────────────────────────────────────────────────
+  condition number:  2.102 × 10⁹   ->   57.1
+  Jacobi           diverged   ->   548 iterations
+  Gauss-Seidel        2,336   ->   180 iterations
+  SOR 1.2             1,720   ->   129 iterations
+
+Same data, same code. Only the units changed.
+

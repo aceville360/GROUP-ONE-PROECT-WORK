@@ -1,0 +1,27 @@
+{
+  "seed": 42,
+  "n_samples": 1000,
+  "features": [
+    "sqft",
+    "rooms",
+    "age",
+    "dist_city",
+    "crime_rate",
+    "school_rank",
+    "lot_size",
+    "garage"
+  ],
+  "target": "price",
+  "true_coefficients": {
+    "intercept": 50000.0,
+    "sqft": 120.0,
+    "rooms": 8000.0,
+    "age": -800.0,
+    "dist_city": -1500.0,
+    "crime_rate": -400.0,
+    "school_rank": -3000.0,
+    "lot_size": 2.0,
+    "garage": 6000.0
+  },
+  "notes": "sqft and rooms are nearly collinear (rooms ~= sqft/400). This makes X^T X nearly singular. Condition number is intentionally large so naive Gaussian elimination / normal equations degrade."
+}
